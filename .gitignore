@@ -1,0 +1,5 @@
+.env
+.idea
+.env.test
+chroma.sqlite3
+chroma/
