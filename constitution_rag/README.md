@@ -1,0 +1,1 @@
+Текст конституции РФ взят из https://minjust.gov.ru/ru/documents/8011/#tdocumentcontent

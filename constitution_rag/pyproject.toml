@@ -1,0 +1,31 @@
+[project]
+name = "constitution-rag"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "flashBNK",email = "lolmaks23@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi (>=0.110)",
+    "uvicorn[standard] (>=0.54.0,<0.55.0)",
+    "pydantic (>=2.6)",
+    "pydantic-settings (>=2.2)",
+    "sentence-transformers (>=3.0)",
+    "chromadb (>=0.5)",
+    "rank-bm25 (>=0.2.2,<0.3.0)",
+    "openai (>=1.30)"
+]
+
+[tool.poetry]
+packages = [{include = "constitution_rag", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "pytest (>=9.2.0,<10.0.0)"
+]
