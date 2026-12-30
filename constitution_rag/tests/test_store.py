@@ -85,3 +85,52 @@ def test_recreate(store, chunk, tmp_path):
 
     assert VectorStore(tmp_path, "test_store").count() == 1
     assert VectorStore(tmp_path, "test_store", recreate=True).count() == 0
+
+
+def test_get_by_ids(store, chunk):
+    second = replace(chunk, id="art-3-p-2", part=2)
+
+    store.upsert(
+        [chunk, second],
+        [[1, 0], [0, 1]],
+    )
+
+    hits = store.get_by_ids([chunk.id, second.id])
+
+    assert len(hits) == 2
+    assert hits[chunk.id].quote == chunk.quote
+    assert hits[second.id].part == 2
+    assert hits[chunk.id].score is None
+
+
+def test_get_by_ids_empty(store):
+    assert store.get_by_ids([]) == {}
+
+
+def test_get_by_ids_missing(store, chunk):
+    store.upsert([chunk], [[1, 0]])
+
+    hits = store.get_by_ids([chunk.id, "unknown-id"])
+
+    assert len(hits) == 1
+    assert chunk.id in hits
+    assert "unknown-id" not in hits
+
+
+def test_all_chunks(store, chunk):
+    second = replace(chunk, id="art-3-p-2", part=2)
+
+    store.upsert(
+        [chunk, second],
+        [[1, 0], [0, 1]],
+    )
+
+    hits = store.all_chunks()
+
+    assert len(hits) == store.count()
+    assert {hit.id for hit in hits} == {chunk.id, second.id}
+    assert all(hit.score is None for hit in hits)
+
+
+def test_all_chunks_empty(store):
+    assert store.all_chunks() == []

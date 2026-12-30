@@ -37,23 +37,23 @@ class VectorStore:
             embedding_function=None
         )
 
-    def upsert(self, chunks: list[Chunk], vectors: list[list[float]], butch_size: int = 512) -> None:
+    def upsert(self, chunks: list[Chunk], vectors: list[list[float]], batch_size: int = 512) -> None:
         if len(chunks) != len(vectors):
             raise ValueError("Количество чанков и векторов не совпадает")
 
-        for start in range(0, len(chunks), butch_size):
-            end = start + butch_size
-            butch_chunks = chunks[start:end]
-            butch_vectors = vectors[start:end]
+        for start in range(0, len(chunks), batch_size):
+            end = start + batch_size
+            batch_chunks = chunks[start:end]
+            batch_vectors = vectors[start:end]
 
-            ids = [chunk.id for chunk in butch_chunks]
-            documents = [chunk.quote for chunk in butch_chunks]
-            metadatas = [self._make_metadata(chunk) for chunk in butch_chunks]
+            ids = [chunk.id for chunk in batch_chunks]
+            documents = [chunk.quote for chunk in batch_chunks]
+            metadatas = [self._make_metadata(chunk) for chunk in batch_chunks]
 
             self.collection.upsert(
                 ids=ids,
                 documents=documents,
-                embeddings=butch_vectors,
+                embeddings=batch_vectors,
                 metadatas=metadatas,
             )
 
@@ -93,6 +93,39 @@ class VectorStore:
             hits.append(hit)
 
         hits.sort(key=lambda hit: hit.part or 0)
+        return hits
+
+    def get_by_ids(self, ids: list[str]) -> dict[str, Hit]:
+        if not ids:
+            return {}
+        results = self.collection.get(ids=ids, include=["documents", "metadatas"])
+
+        hits = {}
+
+        for chunk_id, document, metadata in zip(
+                results["ids"],
+                results["documents"],
+                results["metadatas"],
+                strict=True
+        ):
+            hit = self._make_hit(chunk_id=chunk_id, document=document, metadata=metadata)
+            hits[chunk_id] = hit
+
+        return hits
+
+    def all_chunks(self) -> list[Hit]:
+        results = self.collection.get(include=["documents", "metadatas"])
+        hits = []
+
+        for chunk_id, document, metadata in zip(
+                results["ids"],
+                results["documents"],
+                results["metadatas"],
+                strict=True
+        ):
+            hit = self._make_hit(chunk_id=chunk_id, document=document, metadata=metadata)
+            hits.append(hit)
+
         return hits
 
     def count(self) -> int:
